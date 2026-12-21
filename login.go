@@ -39,12 +39,6 @@ var (
 	defaultBarePasswordPrompt = regexp.MustCompile(
 		`(?i)^(?:password|passwd|passcode|口令|密\s*码)$`,
 	)
-	defaultAngleShellPrompt = regexp.MustCompile(
-		`^<[\pL\pN_.:@/\\~()# \-]{1,126}>$`,
-	)
-	defaultBracketShellPrompt = regexp.MustCompile(
-		`^\[[\pL\pN_.:@/\\~()# \-]{1,126}\]$`,
-	)
 	defaultMarkedBracketShellPrompt = regexp.MustCompile(
 		`^\[[^\[\]\r\n]{1,126}\][#$%]$`,
 	)
@@ -323,25 +317,33 @@ func defaultShellPromptMatches(line []byte) bool {
 		return true
 	}
 
-	text := string(line)
-	switch {
-	case defaultAngleShellPrompt.Match(line):
-		return !isBannerLabel(strings.TrimSuffix(strings.TrimPrefix(text, "<"), ">"))
-	case defaultBracketShellPrompt.Match(line):
-		return !isBannerLabel(strings.TrimSuffix(strings.TrimPrefix(text, "["), "]"))
-	default:
-		return false
-	}
+	return isDevicePrompt(line)
 }
 
-func isBannerLabel(value string) bool {
-	// Decorative padding must not turn a banner like [# INFO #] into a device prompt.
-	switch strings.ToLower(strings.Trim(value, " #")) {
-	case "", "warning", "notice", "error", "info", "alert", "message", "unauthorized", "denied":
-		return true
-	default:
+func isDevicePrompt(line []byte) bool {
+	if len(line) < 3 {
 		return false
 	}
+	first, last := line[0], line[len(line)-1]
+	if !(first == '<' && last == '>' || first == '[' && last == ']') {
+		return false
+	}
+	name := string(line[1 : len(line)-1])
+	for _, r := range name {
+		if !unicode.IsGraphic(r) || strings.ContainsRune("<>[]?？", r) {
+			return false
+		}
+	}
+	// Ignore decoration when checking for labels and choices such as [*** INFO ***] and [Y/N].
+	words := strings.FieldsFunc(strings.ToLower(name), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsNumber(r)
+	})
+	switch strings.Join(words, " ") {
+	case "", "warning", "notice", "error", "info", "alert", "message", "unauthorized", "denied",
+		"authorized users only", "system message", "confirm", "ok", "y n", "n y", "yes no", "no yes":
+		return false
+	}
+	return true
 }
 
 func isBannerLikeShellPrompt(value string) bool {
