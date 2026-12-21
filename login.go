@@ -40,10 +40,10 @@ var (
 		`(?i)^(?:password|passwd|passcode|口令|密\s*码)$`,
 	)
 	defaultAngleShellPrompt = regexp.MustCompile(
-		`^<[\pL\pN_.:@/\\~()\-]{1,126}>$`,
+		`^<[\pL\pN_.:@/\\~()# \-]{1,126}>$`,
 	)
 	defaultBracketShellPrompt = regexp.MustCompile(
-		`^\[[\pL\pN_.:@/\\~()\-]{1,126}\]$`,
+		`^\[[\pL\pN_.:@/\\~()# \-]{1,126}\]$`,
 	)
 	defaultMarkedBracketShellPrompt = regexp.MustCompile(
 		`^\[[^\[\]\r\n]{1,126}\][#$%]$`,
@@ -335,8 +335,9 @@ func defaultShellPromptMatches(line []byte) bool {
 }
 
 func isBannerLabel(value string) bool {
-	switch strings.ToLower(strings.TrimSpace(value)) {
-	case "warning", "notice", "error", "info", "alert", "message", "unauthorized", "denied":
+	// Decorative padding must not turn a banner like [# INFO #] into a device prompt.
+	switch strings.ToLower(strings.Trim(value, " #")) {
+	case "", "warning", "notice", "error", "info", "alert", "message", "unauthorized", "denied":
 		return true
 	default:
 		return false

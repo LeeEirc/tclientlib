@@ -178,6 +178,7 @@ func TestReviewCompleteCustomPromptLimit(t *testing.T) {
 
 func TestReviewBracketPromptStructure(t *testing.T) {
 	for _, prompt := range []string{
+		"<1#-1F_H3C_S5048_ASW01>", "<H3C Core>", "[Core #1]",
 		"[admin@login ~]$", "[admin@router /var/log/error]#", "[error@router ~]$",
 		"[admin@warning ~]$", "[admin@router error]#", "[admin@router /var/log/登录失败]#",
 	} {
@@ -189,7 +190,10 @@ func TestReviewBracketPromptStructure(t *testing.T) {
 			}
 		}
 	}
-	for _, banner := range []string{"[Warning]#", "[ERROR]%", "[Notice]$", "[Login successful]#", "[密码错误]#", "<Unauthorized>", "系统警告 >"} {
+	for _, banner := range []string{
+		"[Warning]#", "[ERROR]%", "[Notice]$", "[Login successful]#", "[密码错误]#", "<Unauthorized>", "系统警告 >",
+		"<Login successful>", "[Warning #1]", "[# INFO #]", "<   >", "[###]",
+	} {
 		machine, text := reviewLoginMachine(t, ClientConfig{Password: "secret"})
 		_, result, _, err := machine.consumeChunk(io.Discard, text, []byte(banner), nil)
 		if err != nil || result != loginPending {
